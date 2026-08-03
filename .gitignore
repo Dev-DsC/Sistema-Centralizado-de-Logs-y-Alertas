@@ -1,0 +1,12 @@
+# Entornos virtuales
+venv/
+env/
+
+# Archivos temporales y caché de Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Variables de entorno (¡nunca subas contraseñas o tokens a GitHub!)
+.env
