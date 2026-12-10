@@ -1,0 +1,91 @@
+name: logstream
+
+x-app: &app
+  build: .
+  image: logstream:local
+  environment: &app-env
+    DATABASE_URL: postgresql+asyncpg://logstream:${POSTGRES_PASSWORD:-logstream}@postgres:5432/logstream
+    AMQP_URL: amqp://logstream:${RABBITMQ_PASSWORD:-logstream}@rabbitmq:5672/
+    ADMIN_TOKEN: ${ADMIN_TOKEN:-change-me-to-a-long-random-string}
+    LOG_LEVEL: INFO
+
+services:
+  rabbitmq:
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: logstream
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-logstream}
+    ports:
+      - "5673:5672"
+      - "15673:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: logstream
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-logstream}
+      POSTGRES_DB: logstream
+    ports:
+      - "5443:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U logstream -d logstream"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *app
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    <<: *app
+    command: ["python", "-m", "logstream.api"]
+    ports:
+      - "8010:8000"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "logstream.worker"]
+    environment:
+      <<: *app-env
+      WORKER_METRICS_PORT: "9100"
+    ports:
+      - "9110:9100"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+  alert-sink:
+    <<: *app
+    command: ["python", "-m", "logstream.alert_sink.main"]
+    environment: {}
+    ports:
+      - "8011:8011"
+    restart: unless-stopped
+
+volumes:
+  rabbitmq-data:
+  postgres-data:

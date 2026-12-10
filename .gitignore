@@ -1,12 +1,24 @@
-# Entornos virtuales
+# Environments
 venv/
+.venv/
 env/
-
-# Archivos temporales y caché de Python
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
-
-# Variables de entorno (¡nunca subas contraseñas o tokens a GitHub!)
 .env
+*.env.local
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Tooling / editor
+.qodo/
+.idea/
+.vscode/
