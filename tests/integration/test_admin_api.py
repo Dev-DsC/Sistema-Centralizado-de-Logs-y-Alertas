@@ -296,6 +296,7 @@ async def test_alert_fires_once_per_cooldown_and_hits_the_webhook(
     assert payload["rule_name"] == "burst"
     assert payload["service"] == "svc-a"
     assert payload["threshold"] == 3
+    assert payload["min_level"] == "ERROR"
     assert payload["alert_id"] == alert["id"]
     assert other_id != service_id
 

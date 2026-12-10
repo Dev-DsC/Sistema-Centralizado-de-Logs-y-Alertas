@@ -6,6 +6,7 @@ from typing import Any
 import httpx
 
 from logstream.core.config import Settings
+from logstream.core.levels import level_from_number
 from logstream.core.rules import FiredAlert
 from logstream.db.repositories import AlertRepo
 from logstream.worker.metrics import WEBHOOKS
@@ -20,7 +21,7 @@ def build_payload(alert: FiredAlert) -> dict[str, Any]:
         "rule_id": str(rule.id),
         "rule_name": rule.name,
         "service": alert.service_name,
-        "min_level": rule.min_level,
+        "min_level": level_from_number(rule.min_level).value,
         "event_count": alert.event_count,
         "threshold": rule.threshold,
         "window_seconds": rule.window_seconds,
